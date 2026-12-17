@@ -2190,6 +2190,16 @@ def test_filter_pushdown(df, pdf):
     assert result._name == expected._name
 
 
+def test_filter_with_series_predicate(df, pdf):
+    # A predicate built from a column must filter the frame instead of
+    # replacing it with the predicate itself (GH#12172).
+    predicate = df.x.astype(bool)
+    assert_eq(df[predicate], pdf[pdf.x.astype(bool)])
+
+    predicate = df.x.astype(str).astype(bool)
+    assert_eq(df[predicate], pdf[pdf.x.astype(str).astype(bool)])
+
+
 def test_shape(df, pdf):
     result = df.shape
     assert result[0]._name == (df.size // 2)._name

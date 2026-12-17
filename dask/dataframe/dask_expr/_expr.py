@@ -1348,8 +1348,13 @@ class Elemwise(Blockwise):
     _is_length_preserving = True
 
     def _simplify_up(self, parent, dependents):
-        if isinstance(parent, Filter) and self._filter_passthrough_available(
-            parent, dependents
+        # Only rewrite when self is the frame of the filter. When self is part
+        # of the predicate, `self.frame[predicate]` is not the filtered frame
+        # (GH#12172).
+        if (
+            isinstance(parent, Filter)
+            and parent.frame._name == self._name
+            and self._filter_passthrough_available(parent, dependents)
         ):
             predicate = None
             if self.frame.ndim == 1 and self.ndim == 2:
@@ -1647,8 +1652,12 @@ class AsType(Elemwise):
         return meta
 
     def _simplify_up(self, parent, dependents):
-        if isinstance(parent, Filter) and self._filter_passthrough_available(
-            parent, dependents
+        # Only rewrite when self is the frame of the filter, not part of its
+        # predicate (GH#12172).
+        if (
+            isinstance(parent, Filter)
+            and parent.frame._name == self._name
+            and self._filter_passthrough_available(parent, dependents)
         ):
             return self._filter_simplification(parent)
         if isinstance(parent, Projection):
