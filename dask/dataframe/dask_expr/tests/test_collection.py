@@ -2415,6 +2415,17 @@ def test_isnull():
         assert_eq(df[c].isnull(), pdf[c].isnull())
 
 
+def test_notna():
+    pdf = pd.DataFrame({"c0": [0.06387795083121994, -518971433.0]})
+    df = from_pandas(pdf, npartitions=2)
+    assert_eq(df.notna(), pdf.notna())
+    assert_eq(df.c0.notna(), pdf.c0.notna())
+    assert_eq(
+        to_numeric(df.c0, errors="coerce").notna(),
+        pd.to_numeric(pdf.c0, errors="coerce").notna(),
+    )
+
+
 def test_scalar_to_series():
     sc = from_pandas(pd.Series([1])).sum()
     ss1 = sc.to_series()
