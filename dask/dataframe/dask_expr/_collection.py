@@ -3319,6 +3319,13 @@ class DataFrame(FrameBase):
         return new_collection(expr.RenameFrame(self, columns=columns))
 
     @derived_from(pd.DataFrame)
+    def set_axis(self, labels, *, axis=0, copy=no_default):
+        axis = self._validate_axis(axis)
+        if axis == 1:
+            return new_collection(expr.ColumnsSetter(self, labels))
+        raise NotImplementedError(f"set_axis({axis=}) is not implemented in Dask; only axis=1 is supported")
+
+    @derived_from(pd.DataFrame)
     def squeeze(self, axis=None):
         if axis in [None, 1]:
             if len(self.columns) == 1:

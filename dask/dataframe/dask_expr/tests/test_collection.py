@@ -2154,6 +2154,21 @@ def test_columns_setter(df, pdf):
         df.columns = [1, 2, 3]
 
 
+def test_set_axis(df, pdf):
+    result = df.set_axis(["a", "b"], axis=1)
+    assert_eq(result, pdf.set_axis(["a", "b"], axis=1))
+    assert result.divisions == df.divisions
+
+    result = df.set_axis(pd.Index(["c", "d"]), axis="columns")
+    assert_eq(result, pdf.set_axis(pd.Index(["c", "d"]), axis="columns"))
+
+    with pytest.raises(ValueError, match="Length mismatch"):
+        df.set_axis(["a"], axis=1)
+
+    with pytest.raises(NotImplementedError, match="set_axis"):
+        df.set_axis([1, 2, 3], axis=0)
+
+
 def test_contains(df):
     assert "x" in df
     with pytest.raises(NotImplementedError, match="Using 'in' to test for membership"):
