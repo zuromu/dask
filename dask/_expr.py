@@ -616,15 +616,16 @@ class Expr:
         >>> (df + 10).substitute(10, 20)  # doctest: +SKIP
         df + 20
         """
-        return self._substitute(old, new, _seen=set())
+        return self._substitute(old, new, _seen={})
 
     def _substitute(self, old, new, _seen):
         if self._name in _seen:
-            return self
+            return _seen[self._name]
         # Check if we are replacing a literal
         if isinstance(old, Expr):
             substitute_literal = False
             if self._name == old._name:
+                _seen[self._name] = new
                 return new
         else:
             substitute_literal = True
@@ -666,10 +667,11 @@ class Expr:
                 new_exprs.append(operand)
 
         if update:  # Only recreate if something changed
-            return type(self)(*new_exprs)
+            result = type(self)(*new_exprs)
         else:
-            _seen.add(self._name)
-        return self
+            result = self
+        _seen[self._name] = result
+        return result
 
     def substitute_parameters(self, substitutions: dict) -> Expr:
         """Substitute specific `Expr` parameters

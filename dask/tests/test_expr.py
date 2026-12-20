@@ -145,6 +145,37 @@ def test_refcounting_futures():
         df.compute()
 
 
+def test_substitute_memoizes_shared_operands(monkeypatch):
+    calls = 0
+    original = Expr._substitute
+
+    def counting_substitute(self, old, new, _seen):
+        nonlocal calls
+        calls += 1
+        return original(self, old, new, _seen)
+
+    monkeypatch.setattr(Expr, "_substitute", counting_substitute)
+
+    leaf = MyExpr(1, 2)
+    expr = leaf
+    depth = 10
+    for _ in range(depth):
+        expr = MyExpr(expr, expr)
+
+    result = expr.substitute(leaf, MyExpr(3, 4))
+
+    # Each node is visited once per operand edge pointing at it. Without
+    # memoizing changed nodes, the diamond doubles at every level and the
+    # leaf is reached 2**depth times.
+    assert calls == 2 * depth + 1
+    # Shared operands stay shared in the result.
+    assert result.foo is result.bar
+    expected = MyExpr(3, 4)
+    for _ in range(depth):
+        expected = MyExpr(expected, expected)
+    assert result._name == expected._name
+
+
 class FooExpr(Expr):
     def _layer(self) -> dict:
         return {"foo": DataNode("foo", 42)}
